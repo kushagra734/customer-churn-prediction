@@ -1,68 +1,73 @@
-# Customer Churn Prediction (Tabular ML)
+# Customer Churn Prediction
 
-End-to-end tabular ML pipeline predicting which telecom customers are
-likely to churn, with model comparison, evaluation, feature importance,
-and a Streamlit demo app.
+An end-to-end tabular ML pipeline for estimating telecom customer churn risk and prioritizing retention outreach.
 
 ## Problem
-Predict `churn` (Yes/No) for each customer from account and usage
-attributes (tenure, charges, contract type, support usage, etc.) so the
-business can proactively target at-risk customers with retention offers.
+
+Given a customer's account and usage profile, estimate the probability that the customer will churn. The output is a risk score for prioritization, not an automatic retention decision.
 
 ## Approach
-1. **Data**: 3,000 synthetically generated customers (`generate_data.py`).
-   Churn probability is built from a realistic logistic combination of
-   features (short tenure, month-to-month contracts, high charges, no
-   tech support/security add-ons, more support calls → higher churn risk)
-   plus random noise — mirroring the correlations seen in real telecom
-   churn datasets (e.g. IBM's public Telco Customer Churn dataset), while
-   keeping the task genuinely uncertain rather than trivially separable.
-2. **Preprocessing**: `ColumnTransformer` — `StandardScaler` for numeric
-   features, `OneHotEncoder` for categoricals, wrapped in a single
-   `sklearn.Pipeline` (no data leakage between train/test).
-3. **Modeling**: compared Logistic Regression, Random Forest, and
-   Gradient Boosting with 5-fold cross-validated ROC-AUC.
-4. **Evaluation**: accuracy, precision, recall, F1, ROC-AUC, confusion
-   matrix, ROC curve, and feature importance for the best model.
-5. **Deployment**: Streamlit app for live "what-if" churn risk scoring
-   on a hypothetical customer profile.
+
+1. Generate 3,000 deterministic synthetic customer records with realistic signal and irreducible noise.
+2. Split data into train and test sets with stratification and a fixed random seed.
+3. Standardize numeric features and one-hot encode categorical features inside a single `ColumnTransformer` and `Pipeline`, preventing preprocessing leakage.
+4. Compare Logistic Regression, Random Forest, and Gradient Boosting.
+5. Select the best model by held-out ROC-AUC, then save the complete preprocessing-plus-model pipeline.
+6. Expose the model through a Streamlit what-if scoring interface.
 
 ## Results
-| Model | Accuracy | Precision | Recall | F1 | ROC-AUC | CV ROC-AUC |
-|---|---|---|---|---|---|---|
-| Logistic Regression | 0.645 | 0.683 | 0.653 | 0.668 | **0.714** | 0.737 |
-| Random Forest | 0.651 | 0.679 | 0.682 | 0.681 | 0.694 | 0.717 |
-| Gradient Boosting | 0.637 | 0.664 | 0.677 | 0.671 | 0.689 | 0.704 |
 
-Best model: **Logistic Regression** (highest ROC-AUC on held-out test set).
-Full per-class report and plots in `results.json` / `*.png`.
+| Model | Accuracy | Precision | Recall | F1 | Test ROC-AUC | 5-fold CV ROC-AUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Logistic Regression | 0.6453 | 0.6829 | 0.6528 | 0.6675 | **0.7137** | 0.7373 +/- 0.0244 |
+| Random Forest | 0.6507 | 0.6788 | 0.6822 | 0.6805 | 0.6937 | 0.7170 +/- 0.0279 |
+| Gradient Boosting | 0.6373 | 0.6643 | 0.6773 | 0.6707 | 0.6885 | 0.7035 +/- 0.0355 |
 
-Top churn drivers (from feature importance / logistic coefficients):
-contract type (month-to-month), tenure, monthly charges, and number of
-support calls — consistent with real-world churn literature.
+**Selected model:** Logistic Regression, based on the highest held-out ROC-AUC. The test set contains 750 customers and the generated dataset has a 54.6% churn rate.
 
-## Files
-- `generate_data.py` — builds the synthetic dataset (`customer_churn.csv`)
-- `train.py` — full pipeline: preprocessing, model comparison, evaluation
-- `app.py` — Streamlit demo app for live churn scoring
-- `churn_pipeline.joblib` — trained best pipeline (preprocessing + model)
-- `results.json` — full metrics
-- `confusion_matrix.png`, `roc_curve.png`, `model_comparison.png`,
-  `feature_importance.png` — result plots
+The strongest global signals are contract type, tenure, monthly charges, and support-call volume. These are model associations, not causal explanations.
 
-## Run it
-```bash
-pip install scikit-learn pandas matplotlib streamlit joblib
+## Features
+
+Numeric: `tenure_months`, `monthly_charges`, `total_charges`, `senior_citizen`, `num_support_calls`
+
+Categorical: `contract_type`, `internet_service`, `tech_support`, `online_security`, `paperless_billing`, `payment_method`
+
+## Run Locally
+
+```powershell
+python -m pip install -r requirements.txt
 python generate_data.py
 python train.py
 streamlit run app.py
 ```
 
-## What I'd improve with more time
-- Validate against a real dataset (e.g. IBM Telco Customer Churn on
-  Kaggle) to sanity-check the synthetic correlations
-- Hyperparameter tuning (GridSearchCV / Optuna) instead of fixed params
-- Handle class imbalance more rigorously with SMOTE and compare against
-  `class_weight="balanced"`
-- Add SHAP values for per-customer explainability instead of only global
-  feature importance
+The Streamlit app provides editable customer attributes and displays a predicted churn probability. The default example is only a demonstration; it is not a customer recommendation.
+
+## Repository Files
+
+- `generate_data.py`: creates `customer_churn.csv`
+- `train.py`: trains, compares, evaluates, and saves the selected pipeline
+- `app.py`: Streamlit what-if scoring app
+- `churn_pipeline.joblib`: saved preprocessing and Logistic Regression pipeline
+- `results.json`: metrics, model selection, and feature lists
+- `confusion_matrix.png`: held-out confusion matrix
+- `roc_curve.png`: held-out ROC comparison
+- `model_comparison.png`: model metric comparison
+- `feature_importance.png`: top absolute Logistic Regression coefficients
+
+## Honest Limitations
+
+- The data is synthetic and generated from an assumed probability formula, so it cannot establish real-world performance.
+- The random train/test split may be more optimistic than a time-based split in a changing customer base.
+- ROC-AUC measures ranking quality; it does not guarantee calibrated probabilities or business value.
+- A 0.5 classification threshold is used in the demo and should be chosen against retention cost, contact capacity, and customer experience.
+- Feature importance shows association and model behavior, not causation.
+
+## What I Would Improve
+
+- Validate on an anonymized historical dataset and use time-based evaluation to measure drift.
+- Tune hyperparameters and compare threshold choices using expected retention cost and lift charts.
+- Calibrate probabilities and monitor ROC-AUC, precision, recall, calibration, and subgroup performance after deployment.
+- Add SHAP or local explanations for individual scores, with clear safeguards against treating explanations as causal claims.
+- Add data validation, experiment tracking, model versioning, and a retraining schedule before production use.
