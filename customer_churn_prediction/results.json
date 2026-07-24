@@ -1,0 +1,49 @@
+{
+  "n_customers": 3000,
+  "churn_rate": 0.546,
+  "model_results": {
+    "LogisticRegression": {
+      "accuracy": 0.6453,
+      "precision": 0.6829,
+      "recall": 0.6528,
+      "f1": 0.6675,
+      "roc_auc": 0.7137,
+      "cv_auc_mean": 0.7373,
+      "cv_auc_std": 0.0244
+    },
+    "RandomForest": {
+      "accuracy": 0.6507,
+      "precision": 0.6788,
+      "recall": 0.6822,
+      "f1": 0.6805,
+      "roc_auc": 0.6937,
+      "cv_auc_mean": 0.717,
+      "cv_auc_std": 0.0279
+    },
+    "GradientBoosting": {
+      "accuracy": 0.6373,
+      "precision": 0.6643,
+      "recall": 0.6773,
+      "f1": 0.6707,
+      "roc_auc": 0.6885,
+      "cv_auc_mean": 0.7035,
+      "cv_auc_std": 0.0355
+    }
+  },
+  "best_model": "LogisticRegression",
+  "numeric_features": [
+    "tenure_months",
+    "monthly_charges",
+    "total_charges",
+    "senior_citizen",
+    "num_support_calls"
+  ],
+  "categorical_features": [
+    "contract_type",
+    "internet_service",
+    "tech_support",
+    "online_security",
+    "paperless_billing",
+    "payment_method"
+  ]
+}
